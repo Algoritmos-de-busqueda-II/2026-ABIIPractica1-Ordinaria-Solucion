@@ -1,10 +1,10 @@
-# Solución de referencia — Práctica 1 (convocatoria ordinaria): El Parque de Conservación Humana
+# Solución de referencia - Práctica 1 (convocatoria ordinaria): El Parque de Conservación Humana
 
 | | |
 |---|---|
 | **Autores** | Sergio Cavero Díaz, José Manuel Colmenar Verdugo, Eduardo García Pardo, Javier Yuste Moure |
 | **Fecha** | 24 de diciembre de 2026 |
-| **Asignatura** | Algoritmos de Búsqueda II — Grado en Inteligencia Artificial |
+| **Asignatura** | Algoritmos de Búsqueda II - Grado en Inteligencia Artificial |
 | **Institución** | Universidad Rey Juan Carlos |
 | **Depósito** | BURJC Digital (https://hdl.handle.net/10115/544177) y Software Heritage |
 | **Licencia** | MIT (ver [LICENSE](LICENSE)) |
@@ -14,7 +14,7 @@
 ## Qué práctica resuelve
 
 Este repositorio contiene la **solución de referencia** de la **Práctica 1 de la convocatoria ordinaria** de la asignatura
-*Algoritmos de Búsqueda II* (curso 2026-27): **«El Parque de Conservación Humana»**. El enunciado pide metaheurísticas del **Bloque II – Algoritmos trayectoriales**, con al menos una técnica de construcción de soluciones iniciales y una técnica de búsqueda; aquí se resuelve con **GRASP** (algoritmo 1, obligatorio) y **VNS** (algoritmo 2, opcional).
+*Algoritmos de Búsqueda II* (curso 2026-27): **"El Parque de Conservación Humana"**. El enunciado pide metaheurísticas del **Bloque II - Algoritmos trayectoriales**, con al menos una técnica de construcción de soluciones iniciales y una técnica de búsqueda; aquí se resuelve con **GRASP** (algoritmo 1, obligatorio) y **VNS** (algoritmo 2, opcional).
 
 El proyecto parte de la plantilla que se entregó al estudiantado
 (`Algoritmos-de-busqueda-II/2026-ABIIPractica1Template`, Java 21 + Maven) y respeta todas sus reglas: las
@@ -54,7 +54,7 @@ representa con un vector de $M$ enteros: la posición $i$ indica el hábitat del
 
 ## Algoritmos
 
-### Algoritmo 1 — GRASP (`Algorithms/Algorithm1.java`, `Algorithms/Metaheuristics/GRASP.java`)
+### Algoritmo 1 - GRASP (`Algorithms/Algorithm1.java`, `Algorithms/Metaheuristics/GRASP.java`)
 
 *Greedy Randomized Adaptive Search Procedure*. Mientras queda tiempo, repite dos fases y se
 queda con la mejor solución:
@@ -67,7 +67,7 @@ queda con la mejor solución:
    Coste $O(M^2 G)$ por construcción.
 2. **Mejora** con la búsqueda local de intercambio de primera mejora.
 
-### Algoritmo 2 — VNS básica (`Algorithms/Algorithm2.java`, `Algorithms/Metaheuristics/VNS.java`)
+### Algoritmo 2 - VNS básica (`Algorithms/Algorithm2.java`, `Algorithms/Metaheuristics/VNS.java`)
 
 *Basic Variable Neighborhood Search*. La solución inicial es una construcción voraz
 aleatorizada ($\alpha = 0{,}3$) mejorada con la búsqueda local. Después, mientras queda tiempo:
