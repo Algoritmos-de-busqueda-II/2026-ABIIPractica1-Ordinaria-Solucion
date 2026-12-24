@@ -1,136 +1,163 @@
+# Solución de referencia — Práctica 1 (convocatoria ordinaria): El Parque de Conservación Humana
 
-# Práctica Obligatoria 1: El Parque de Conservación Humana
+| | |
+|---|---|
+| **Autores** | Sergio Cavero Díaz, José Manuel Colmenar Verdugo, Eduardo García Pardo, Javier Yuste Moure [REVISAR] |
+| **Fecha** | 24 de diciembre de 2026 |
+| **Asignatura** | Algoritmos de Búsqueda II — Grado en Inteligencia Artificial |
+| **Institución** | Universidad Rey Juan Carlos |
+| **Depósito** | BURJC Digital (https://burjcdigital.urjc.es) y Software Heritage (SWHID pendiente) — Handle: https://hdl.handle.net/10115/544177 |
+| **Licencia** | MIT (ver [LICENSE](LICENSE)) |
 
-> Este enunciado ha sido elaborado a partir del enunciado oficial colgado en el Aula Virtual de la asignatura. En caso de
-> duda, prevalecerá el enunciado oficial.
+> Material docente en abierto de la Universidad Rey Juan Carlos.
 
-## Información de la Asignatura
-**Algoritmos de Búsqueda II** — Curso 2025/2026  
-**Grado en Inteligencia Artificial** — Universidad Rey Juan Carlos
+## Qué práctica resuelve
 
-## Objetivo
-El propósito de esta práctica es desarrollar la capacidad de abordar un problema de optimización aplicando técnicas heurísticas y metaheurísticas.
+Este repositorio contiene la **solución de referencia** de la **Práctica 1 de la convocatoria ordinaria** de la asignatura
+*Algoritmos de Búsqueda II* (curso 2026-27): **«El Parque de Conservación Humana»**. El enunciado pide metaheurísticas del **Bloque II – Algoritmos trayectoriales**, con al menos una técnica de construcción de soluciones iniciales y una técnica de búsqueda; aquí se resuelve con **GRASP** (algoritmo 1, obligatorio) y **VNS** (algoritmo 2, opcional).
 
-## Obligatoriedad
-La entrega de esta práctica es obligatoria y debe realizarse de forma individual, siguiendo los plazos y directrices publicados en el aula virtual. El trabajo debe ajustarse a las instrucciones de este documento.
+El proyecto parte de la plantilla que se entregó al estudiantado
+(`Algoritmos-de-busqueda-II/2026-ABIIPractica1Template`, Java 21 + Maven) y respeta todas sus reglas: las
+clases originales de `Model` y la carpeta `src/test` de la plantilla no se han modificado (solo
+se han añadido clases y pruebas nuevas), y `Algorithm1`/`Algorithm2` implementan la interfaz
+`Algorithm`.
 
-## Prerrequisitos
-Se recomienda haber completado las prácticas optativas previas para afrontar este reto con mayor soltura.
+## El problema
 
-## Descripción del Problema
-
-Los alienígenas Trampianos, procedentes de una galaxia tan remota que su nombre es impronunciable, han conquistado la Tierra. Como parte de su plan de preservación de especies, han decidido crear una red de parques de conservación humana repartidos por el universo. Estos parques serán una atracción turística para la élite galáctica, donde los visitantes podrán observar a los humanos interactuar en hábitats controlados.
-
-Para garantizar el máximo entretenimiento y valor científico, los Trampianos desean maximizar la diversidad conductual de los humanos en cada parque. Cada humano se caracteriza por una serie de atributos conductuales, como:
-
-- Nivel de adicción al café
-- Habilidad para crear memes
-- Resistencia a los lunes
-- Capacidad de sobrevivir sin el móvil
-- (y otros rasgos medibles en xenobiología social)
-
-Solo aquellos humanos que ayuden a los Trampianos a desarrollar un algoritmo capaz de distribuir a los humanos en los parques maximizando la diversidad conductual serán liberados.
-
-
-![Descripción del problema](imagen.jpeg)
-
-
-El objetivo consiste en distribuir un conjunto de $M$ humanos en exactamente $G$ grupos disjuntos (hábitats), de modo que cada hábitat contenga el mismo número de individuos $S$, tal que:
+Hay que repartir $M$ humanos en exactamente $G$ hábitats del mismo tamaño $S = M/G$
+maximizando la heterogeneidad total, es decir, la suma de las heterogeneidades $d_{ij}$ entre
+cada par de humanos que comparten hábitat:
 
 $$
-S = \frac{M}{G}, \quad S \in \mathbb{Z}
+\max Z = \sum_{g=1}^{G} \sum_{i=1}^{M} \sum_{j=i+1}^{M} d_{ij}\, x_{ig}\, x_{jg}
+\quad \text{s.a.} \quad \sum_{g} x_{ig} = 1 \;\forall i, \qquad \sum_{i} x_{ig} = S \;\forall g .
 $$
 
-La diversidad de un hábitat se define como la suma de las diversidades entre cada par de humanos que lo integran. La diversidad entre dos humanos $i$ y $j$ se mide mediante una función de distancia $d_{ij}$, que cuantifica cuán diferentes son en términos de sus atributos conductuales.
+En la literatura se conoce como *Maximally Diverse Grouping Problem* (MDGP). Una solución se
+representa con un vector de $M$ enteros: la posición $i$ indica el hábitat del humano $i$
+(formato exigido en el fichero CSV de la entrega).
 
-Para modelar este problema, se definen las variables de decisión binarias $x_{ig}$ tal que:
+### Ideas comunes a los dos algoritmos
 
-$$
-x_{ig} =
-\begin{cases}
-1 & \text{si el humano } i \text{ es asignado al hábitat } g, \\
-0 & \text{en otro caso}.
-\end{cases}
-$$
+- **Evaluación incremental** (`Model/GroupingState.java`). Se mantiene la matriz
+  `contrib[i][g]` = suma de $d_{ik}$ para los humanos $k$ del hábitat $g$. Con ella, añadir el
+  humano $i$ al hábitat $g$ aporta `contrib[i][g]` y el intercambio de dos humanos $i$ (hábitat
+  $a$) y $j$ (hábitat $b$) cambia la función objetivo en
+  `contrib[i][b] - contrib[i][a] + contrib[j][a] - contrib[j][b] - 2 d(i,j)`: cada movimiento se
+  evalúa en $O(1)$ y se aplica en $O(M)$, en lugar de recalcular $O(M^2)$.
+- **Vecindario de intercambio** (`Algorithms/LocalSearch/SwapLocalSearch.java`). Como todos los
+  hábitats deben tener exactamente $S$ humanos, el movimiento que conserva la factibilidad es
+  intercambiar los hábitats de dos humanos. La búsqueda local es de **primera mejora**, recorre
+  los humanos en orden aleatorio y para cuando una pasada completa no mejora (óptimo local).
+- **Límite de tiempo**: 10 ms por humano, entre 1 s y 10 s por instancia
+  (`Algorithms/TimeBudget.java`), muy por debajo de los 60 s permitidos.
 
-Por lo tanto, el problema puede formularse como maximizar la diversidad, sujeta a las restricciones que aseguran que cada humano es asignado a exactamente un hábitat y que cada hábitat contiene exactamente $S$ humanos:
+## Algoritmos
 
-$$
-\begin{aligned}
-\max \quad & Z = \sum_{g=1}^{G} \sum_{i=1}^{M} \sum_{j=i+1}^{M} d_{ij} \, x_{ig} \, x_{jg} \\[6pt]
-\text{s.a.} \quad & \sum_{g=1}^{G} x_{ig} = 1, \quad \forall i = 1, \ldots, M \\[6pt]
-& \sum_{i=1}^{M} x_{ig} = S, \quad \forall g = 1, \ldots, G \\[6pt]
-& x_{ig} \in \{0, 1\}, \quad \forall i = 1, \ldots, M, \quad \forall g = 1, \ldots, G
-\end{aligned}
-$$
+### Algoritmo 1 — GRASP (`Algorithms/Algorithm1.java`, `Algorithms/Metaheuristics/GRASP.java`)
 
-Ahora la decisión es tuya: ¿prefieres ser liberado y convertirte en un traidor por ayudar a los Trampianos, o quedarte en la Tierra y arriesgarte a ser parte de un experimento alienígena?
+*Greedy Randomized Adaptive Search Procedure*. Mientras queda tiempo, repite dos fases y se
+queda con la mejor solución:
 
-## Instancias
+1. **Construcción voraz aleatorizada** (`Algorithms/Constructive/GreedyRandomizedConstructive.java`).
+   Se coloca un humano semilla aleatorio en cada hábitat. Después, en cada paso se evalúan todos
+   los pares (humano libre $i$, hábitat no lleno $g$) con la ganancia `contrib[i][g]`; la lista
+   restringida de candidatos (RCL) contiene los pares con ganancia
+   $\geq g_{max} - \alpha (g_{max} - g_{min})$ y se elige uno al azar. Se usa $\alpha = 0{,}25$.
+   Coste $O(M^2 G)$ por construcción.
+2. **Mejora** con la búsqueda local de intercambio de primera mejora.
 
-Junto con el enunciado se proporcionarán las instancias que deben utilizarse para la evaluación de la práctica. El formato de las instancias incluye:
+### Algoritmo 2 — VNS básica (`Algorithms/Algorithm2.java`, `Algorithms/Metaheuristics/VNS.java`)
 
-1. Una primera línea donde se indica el número de humanos ($M$) y el número de hábitats ($G$).  
-2. A continuación, varias líneas, cada una con tres valores: $i$, $j$, y $d_{ij}$, que representan la distancia entre los humanos $i$ y $j$. La lista incluye todas las combinaciones posibles de pares de humanos $(i, j)$, donde $i \neq j$ y $i < j$. Esto asegura que no se consideren distancias redundantes ni distancias de un humano consigo mismo.
+*Basic Variable Neighborhood Search*. La solución inicial es una construcción voraz
+aleatorizada ($\alpha = 0{,}3$) mejorada con la búsqueda local. Después, mientras queda tiempo:
 
-### Ejemplo de Instancia
+1. **Agitación** (*shake*): se aplican $k$ intercambios aleatorios entre humanos de hábitats
+   distintos (vecindad $N_k$).
+2. **Búsqueda local** de intercambio sobre la solución agitada.
+3. **Movimiento o cambio de vecindad**: si la nueva solución mejora a la actual se acepta y
+   $k = k_{min}$; si no, se vuelve a la mejor y $k = k + k_{step}$ (si $k > k_{max}$, vuelve a
+   $k_{min}$).
 
-```
-10 2
-0 1 88
-0 2 53
-0 3 26
-0 4 29
-0 5 82
-0 6 17
-```
+Parámetros: $k_{min} = 1$, $k_{max} = \max(2, M/10)$, $k_{step} = \max(1, k_{max}/10)$.
 
-En este ejemplo, hay 10 humanos ($M=10$) que deben ser distribuidos en 2 hábitats, cada uno con 5 humanos (10/2=5). 
-La distancia entre el humano 0 y el humano 1 es 88, entre el humano 0 y el humano 2 es 53, y así sucesivamente.
+Además se incluye `Algorithms/Constructive/RandomConstructive.java`, el constructivo aleatorio
+con el que el enunciado obtiene los valores de referencia.
 
-## Tarea a Realizar
+## Cómo compilar y ejecutar
 
-El alumno debe implementar los algoritmos necesarios para encontrar soluciones aproximadas al problema propuesto. 
-La propuesta algorítmica estará basada en una metodología metaheurística. En particular, el alumno puede escoger entre las metodologías vistas en clase, siempre y cuando no haya empleado ya esa metodología para otra práctica entregable.
-## Evaluación
+Requisitos: Java 21 o superior y Maven 3.
 
-Los estudiante deben implementar, de manera individual, un algoritmo metaheurístico que supere un baseline obtenido como resultado de ejecutar un algoritmo constructivo aleatorio. El algoritmo debe incluir al menos:
+```bash
+# Compilar y ejecutar todas las pruebas (las de la plantilla y las añadidas).
+# Las pruebas de Algorithm1Test y Algorithm2Test ejecutan cada algoritmo sobre todas las
+# instancias, por lo que tardan aproximadamente 40 s cada una.
+mvn package
 
-- Una técnica de construcción de soluciones.
-- Una técnica de búsqueda local.
+# Solo compilar, sin pruebas
+mvn -DskipTests package
 
-### Criterios de Evaluación
-
-1. **Factibilidad:** El algoritmo debe proporcionar soluciones factibles para el problema.
-2. **Calidad:** La solución obtenida debe mejorar los resultados propuestos en el baseline de comparación.
-3. **Eficiencia:** El tiempo de ejecución promedio no debe superar los 60 segundos por instancia.
-
-Si el algoritmo no cumple con estos criterios, podrá ser evaluado como **NO APTO**. Además, el profesor podrá realizar una defensa de prácticas para verificar la autoría del trabajo.
-
-### Puntuación
-
-- **Algoritmo metaheurístico 1 (Obligatorio):** Máximo 6.5 puntos.  
-- **Algoritmo metaheurístico 2 (Opcional):** Máximo 2.5 puntos.  
-- **Ranking algorítmico:** Máximo 1 punto.
-
-## Mecanismo de entrega
-Se deberá entregar una carpeta comprimida en formato .zip a través de la tarea disponible en el Aula antes de la fecha límite indicada en dicha tarea. 
-La carpeta comprimida .zip debe contar con las siguientes carpetas y ficheros: 
-
--	**Repositorio de GitHub**: se deberá resolver el ejercicio haciendo uso de la plataforma GitHub Classroom. Para ello, el estudiante aceptará la entrega y subirá sus implementaciones al repositorio creado por la actividad. 
--	**Código fuente**: Carpeta src del proyecto con el código del algoritmo desarrollado. El código entregado debe ser el mismo que el que se encuentra depositado en el repositorio de GitHub.
--	**Fichero en formato csv**: escribir un fichero de texto separado por “;” indicando lo siguiente en cada una de las líneas: nombre de la instancia, valor de la función objetivo de la mejor solución encontrada, tiempo necesitado, y mejor solución obtenida. 
-Concretamente, el formato será el que se muestra en el siguiente ejemplo:
-
-```
-    Nombre;Apellidos;DNI;Metaheurística empleada
-    instancia1.txt;145;39;0,0,1,1
-    instancia2.txt;1545;21;0,1,2,0,2,1
-    instancia3.txt;262;45;0,1,0,2,1,2
+# Experimentación: ejecuta los dos algoritmos sobre todas las instancias y escribe
+# results/GRASP.csv, results/VNS.csv (formato de entrega del enunciado) y results/resultados.md
+java -cp target/classes es.urjc.grafo.ABII.Experiments.Main src/main/resources/instances/test results
 ```
 
-El formato de la solución, tal y como se indica en el ejemplo anterior, será un listado de $M$ números separados por comas.
-En el caso concreto de la solución 0,1,0,2,1,2 ,esto significa que los humanos con índices 0 y 2 han sido asignados al hábitat 0, los humanos con índices 1 y 4 al hábitat 1, y los humanos con índices 3 y 5 al hábitat 2.
+Los algoritmos usan una semilla fija (`20252026`), pero se detienen por tiempo, así que los
+resultados pueden variar ligeramente entre ejecuciones y máquinas. Los constructores
+`Algorithm1(semilla, milisegundos)` y `Algorithm2(semilla, milisegundos)` permiten cambiar la
+semilla y el límite de tiempo.
 
-- **Archivo Excel**: Tablas comparativas con respecto a los mejores valores conocidos para cada instancia, reportando: valor de la función objetivo y tiempo en segundos. Junto al código, se incluye una plantilla para facilitar la realización de la comparativa. Se debe utilizar obligatoriamente el fichero excel que se encuentra en la raíz del repositorio de GitHub (Comparacion.xlsx).
+## Estructura del código
 
+```
+src/main/java/es/urjc/grafo/ABII/
+├── Algorithms/
+│   ├── Algorithm.java, Algorithm1.java (GRASP), Algorithm2.java (VNS)
+│   ├── TimeBudget.java                     límite de tiempo
+│   ├── Constructive/GreedyRandomizedConstructive.java, RandomConstructive.java
+│   ├── LocalSearch/SwapLocalSearch.java
+│   └── Metaheuristics/GRASP.java, VNS.java
+├── Experiments/Main.java                   experimentación y ficheros de entrega
+└── Model/
+    ├── Instance.java, Solution.java, Evaluator.java   (plantilla, sin cambios)
+    └── GroupingState.java                 solución con evaluación incremental (añadida)
+src/test/java/
+├── Algorithm1Test.java, Algorithm2Test.java, AlgorithmGeneralTest.java   (plantilla, sin cambios)
+└── GroupingStateTest.java   (pruebas añadidas)
+results/                 CSV de entrega y tabla de resultados generados con Experiments.Main
+```
+
+## Resultados
+
+Una ejecución de cada algoritmo por instancia con la configuración por defecto, en un
+Apple M3 Pro con 18 GB de RAM, macOS 15 y Java 24 (GraalVM CE). La columna *Referencia* contiene
+los valores que el enunciado exige igualar o superar (maximización) (son los mismos que usan las pruebas de la plantilla y
+el fichero `Comparacion.xlsx`). La desviación se calcula como (valor − referencia) / referencia; un valor positivo indica que se supera la referencia.
+
+| Instancia | M | G | Referencia | GRASP F.O. | Desv. (%) | Tiempo (s) | VNS F.O. | Desv. (%) | Tiempo (s) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Humanos1.txt | 60 | 6 | 24876 | 25208.44 | +1.34 | 1.00 | 25228.25 | +1.42 | 1.00 |
+| Humanos2.txt | 120 | 10 | 58963 | 60193.90 | +2.09 | 1.20 | 60247.35 | +2.18 | 1.20 |
+| Humanos3.txt | 240 | 12 | 385404 | 391207.02 | +1.51 | 2.40 | 391389.45 | +1.55 | 2.40 |
+| Humanos4.txt | 480 | 20 | 869743 | 882876.59 | +1.51 | 4.80 | 883186.10 | +1.55 | 4.80 |
+| Humanos5.txt | 12 | 4 | 1000 | 1000 | +0.00 | 1.00 | 1000 | +0.00 | 1.00 |
+| Humanos6.txt | 60 | 6 | 15736 | 19123 | +21.52 | 1.00 | 19123 | +21.52 | 1.00 |
+| Humanos7.txt | 960 | 24 | 954258 | 1188715 | +24.57 | 9.60 | 1205030 | +26.28 | 9.60 |
+| Humanos8.txt | 240 | 12 | 120243 | 152765.89 | +27.05 | 2.40 | 154996.14 | +28.90 | 2.40 |
+| Humanos9.txt | 480 | 20 | 287381 | 368556.55 | +28.25 | 4.80 | 372733.66 | +29.70 | 4.80 |
+| Humanos10.txt | 480 | 20 | 284624 | 367284.45 | +29.04 | 4.80 | 373089.26 | +31.08 | 4.80 |
+
+Los dos algoritmos superan la referencia en todas las instancias (en `Humanos5.txt`, con solo 12 humanos, la igualan) y emplean, en total, unos 42 s para las 10 instancias, frente a los 600 s permitidos. Las mayores mejoras (más del 20 %) aparecen en las instancias cuyas heterogeneidades son enteras (`Humanos6` a `Humanos10`).
+Los ficheros `results/*.csv` siguen el formato de entrega del enunciado (cabecera
+`Nombre;Apellidos;DNI;Metaheurística` y una línea `instancia;valor;tiempo (s);solución` por
+instancia). El fichero `Comparacion.xlsx` de la plantilla se conserva sin rellenar.
+
+## Uso de inteligencia artificial
+
+El código, las pruebas añadidas y este README se han desarrollado con ayuda de un asistente de
+inteligencia artificial generativa (Claude, de Anthropic), a partir de los enunciados oficiales y
+de la plantilla de la práctica. Los autores han revisado el código y los resultados [REVISAR].
+
+## Licencia
+
+Distribuido bajo la licencia MIT. Consulte el fichero [LICENSE](LICENSE).
