@@ -147,7 +147,7 @@ el fichero `Comparacion.xlsx`). La desviación se calcula como (valor − refere
 | Humanos9.txt | 480 | 20 | 287381 | 368556.55 | +28.25 | 4.80 | 372733.66 | +29.70 | 4.80 |
 | Humanos10.txt | 480 | 20 | 284624 | 367284.45 | +29.04 | 4.80 | 373089.26 | +31.08 | 4.80 |
 
-Los dos algoritmos superan la referencia en todas las instancias (en `Humanos5.txt`, con solo 12 humanos, la igualan) y emplean, en total, unos 42 s para las 10 instancias, frente a los 600 s permitidos. Las mayores mejoras (más del 20 %) aparecen en las instancias cuyas heterogeneidades son enteras (`Humanos6` a `Humanos10`).
+Los dos algoritmos superan la referencia en todas las instancias (en `Humanos5.txt`, con solo 12 humanos, la igualan) y emplean unos 33 s cada uno para las 10 instancias, frente a los 600 s permitidos. Las mayores mejoras (más del 20 %) aparecen en `Humanos6` a `Humanos10`, cuyas heterogeneidades van de 0 a 100 (en `Humanos1` a `Humanos4` el rango es mucho más estrecho).
 Los ficheros `results/*.csv` siguen el formato de entrega del enunciado (cabecera
 `Nombre;Apellidos;DNI;Metaheurística` y una línea `instancia;valor;tiempo (s);solución` por
 instancia). El fichero `Comparacion.xlsx` de la plantilla se conserva sin rellenar.
